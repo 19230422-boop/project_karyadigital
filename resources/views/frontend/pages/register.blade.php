@@ -47,6 +47,21 @@
     }
     .auth-field:focus { border-color: #8B5E3C; }
     .auth-field::placeholder { color: #b0a090; }
+    .password-wrap {
+        position: relative;
+        margin-bottom: 14px;
+    }
+    .password-wrap .auth-field { margin-bottom: 0; }
+    .forgot-link {
+        position: absolute;
+        right: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 1.1rem;
+        color: #8B5E3C;
+        text-decoration: none;
+    }
+    .forgot-link:hover { text-decoration: underline; }
     .btn-auth {
         width: 100%;
         background: #C9B8A8;
@@ -119,21 +134,32 @@
                 value="{{ old('email') }}"
                 required
             >
-            <input
-                type="password"
-                name="password"
-                id="password"
-                class="auth-field"
-                placeholder="Password"
-                required
-            >
-            <input
-                type="password"
-                name="password_confirmation"
-                class="auth-field"
-                placeholder="Konfirmasi Password"
-                required
-            >
+            <div class="password-wrap">
+                <input
+                    type="password"
+                    name="password"
+                    id="password"
+                    class="auth-field"
+                    placeholder="Password"
+                    required
+                >
+                <a href="#" class="forgot-link" onclick="togglePass(event, 'password')">
+                    <i class="fa fa-eye" id="toggleIcon-password"></i>
+                </a>
+            </div>
+            <div class="password-wrap">
+                <input
+                    type="password"
+                    name="password_confirmation"
+                    id="password_confirmation"
+                    class="auth-field"
+                    placeholder="Konfirmasi Password"
+                    required
+                >
+                <a href="#" class="forgot-link" onclick="togglePass(event, 'password_confirmation')">
+                    <i class="fa fa-eye" id="toggleIcon-password_confirmation"></i>
+                </a>
+            </div>
             <button type="submit" class="btn-auth">CREATE ACCOUNT</button>
         </form>
 
@@ -142,4 +168,23 @@
         </div>
     </div>
 </section>
+@endsection
+
+@section('scripts')
+<script>
+    function togglePass(e, id) {
+        e.preventDefault();
+        const input = document.getElementById(id);
+        const icon = document.getElementById('toggleIcon-' + id);
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+</script>
 @endsection

@@ -61,7 +61,7 @@
     .empty-state { color: #9ca3af; font-size: .88rem; padding: 16px; }
 
     @media print {
-        .sidebar, .topbar, .btn-cetak, .page-header .btn-cetak { display: none !important; }
+        .sidebar, .topbar, .btn-cetak { display: none !important; }
         .layout { display: block !important; }
         .content { width: 100% !important; }
         .main { padding: 0 !important; }

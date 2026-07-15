@@ -57,7 +57,7 @@
         right: 18px;
         top: 50%;
         transform: translateY(-50%);
-        font-size: .82rem;
+        font-size: 1.1rem;
         color: #8B5E3C;
         text-decoration: none;
     }
@@ -128,7 +128,9 @@
                     placeholder="Password"
                     required
                 >
-                <a href="#" class="forgot-link" onclick="togglePass(event)">Lupa password?</a>
+                <a href="#" class="forgot-link" onclick="togglePass(event, 'password')">
+                    <i class="fa fa-eye" id="toggleIcon-password"></i>
+                </a>
             </div>
             <button type="submit" class="btn-auth">LOGIN</button>
         </form>
@@ -142,10 +144,19 @@
 
 @section('scripts')
 <script>
-    function togglePass(e) {
+    function togglePass(e, id) {
         e.preventDefault();
-        const input = document.getElementById('password');
-        input.type = input.type === 'password' ? 'text' : 'password';
+        const input = document.getElementById(id);
+        const icon = document.getElementById('toggleIcon-' + id);
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
     }
 </script>
 @endsection

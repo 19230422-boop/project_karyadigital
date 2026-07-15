@@ -107,27 +107,50 @@ class PerhitunganController extends Controller
 
         if ($kriterias->isEmpty() || $alternatifs->isEmpty()) {
             return view('admin.perhitungan.hasil', [
-                'alternatifs' => $alternatifs,
-                'nilaiAkhir'  => [],
+                'kriterias'      => $kriterias,
+                'alternatifs'    => $alternatifs,
+                'normalisasi'    => collect(),
+                'matriksNilai'   => [],
+                'matriksUtility' => [],
+                'nilaiAkhir'     => [],
+                'tidakLengkap'   => false,
             ]);
         }
 
-        $totalBobot = $kriterias->sum('bobot');
-        $semuaNilai = PenilaianAlternatif::whereIn('alternatif_id', $alternatifs->pluck('id'))
+        // 1. Normalisasi bobot
+        $totalBobot  = $kriterias->sum('bobot');
+        $normalisasi = $kriterias->map(fn($k) => [
+            'id'           => $k->id,
+            'kode'         => $k->kode,
+            'nama'         => $k->nama_kriteria,
+            'tipe'         => $k->tipe,
+            'bobot_awal'   => (float) $k->bobot,
+            'normalisasi'  => $totalBobot > 0 ? round($k->bobot / $totalBobot, 4) : 0,
+        ]);
+
+        // 2. Matriks nilai mentah
+        $semuaNilai  = PenilaianAlternatif::whereIn('alternatif_id', $alternatifs->pluck('id'))
                         ->whereIn('kriteria_id', $kriterias->pluck('id'))
                         ->get();
 
-        $matriksNilai = [];
+        $matriksNilai  = [];
+        $tidakLengkap  = false;
+
         foreach ($alternatifs as $a) {
             foreach ($kriterias as $k) {
                 $row = $semuaNilai->first(fn($p) => $p->alternatif_id == $a->id && $p->kriteria_id == $k->id);
                 $matriksNilai[$a->id][$k->id] = $row ? (float) $row->nilai : null;
+                if ($row === null) $tidakLengkap = true;
             }
         }
 
+        // 3. Utility per kriteria
         $matriksUtility = [];
         foreach ($kriterias as $k) {
-            $vals = collect($alternatifs)->map(fn($a) => $matriksNilai[$a->id][$k->id])->filter(fn($v) => $v !== null);
+            $vals = collect($alternatifs)
+                ->map(fn($a) => $matriksNilai[$a->id][$k->id])
+                ->filter(fn($v) => $v !== null);
+
             $cmax = $vals->max();
             $cmin = $vals->min();
             $diff = $cmax - $cmin;
@@ -146,6 +169,7 @@ class PerhitunganController extends Controller
             }
         }
 
+        // 4. Nilai akhir SMART
         $nilaiAkhir = [];
         foreach ($alternatifs as $a) {
             $total = 0;
@@ -159,6 +183,9 @@ class PerhitunganController extends Controller
 
         arsort($nilaiAkhir);
 
-        return view('admin.perhitungan.hasil', compact('alternatifs', 'nilaiAkhir'));
+        return view('admin.perhitungan.hasil', compact(
+            'kriterias', 'alternatifs', 'normalisasi',
+            'matriksNilai', 'matriksUtility', 'nilaiAkhir', 'tidakLengkap'
+        ));
     }
 }

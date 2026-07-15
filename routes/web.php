@@ -103,8 +103,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('users',    UserController::class);
         Route::resource('kategori', KategoriController::class)->except(['show']);
         Route::resource('produk',   AdminProdukController::class)->except(['show']);
-        Route::resource('kriteria',   KriteriaController::class)->except(['show']);
-        Route::resource('alternatif', AlternatifController::class)->except(['show']);
+        Route::resource('kriteria',   KriteriaController::class)->except(['show'])->parameters(['kriteria' => 'kriteria']);
+        Route::resource('alternatif', AlternatifController::class)->except(['show'])->parameters(['alternatif' => 'alternatif']);
         Route::get('/alternatif/{alternatif}/input-nilai',   [AlternatifController::class, 'inputNilai'])->name('alternatif.input-nilai');
         Route::post('/alternatif/{alternatif}/simpan-nilai', [AlternatifController::class, 'simpanNilai'])->name('alternatif.simpan-nilai');
         Route::get('/alternatif/{alternatif}/lihat-nilai',   [AlternatifController::class, 'lihatNilai'])->name('alternatif.lihat-nilai');
