@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Kriteria;
 use App\Models\Alternatif;
 use App\Models\PenilaianAlternatif;
+use App\Services\SmartUtility;
 
 class PerhitunganController extends Controller
 {
@@ -55,27 +56,22 @@ class PerhitunganController extends Controller
 
         // 3. Utility per kriteria
         $matriksUtility = [];
+        $scoreMin = (float) config('smart.score_min', 1);
+        $scoreMax = (float) config('smart.score_max', 5);
 
         foreach ($kriterias as $k) {
-            $vals = collect($alternatifs)
-                ->map(fn($a) => $matriksNilai[$a->id][$k->id])
-                ->filter(fn($v) => $v !== null);
-
-            $cmax = $vals->max();
-            $cmin = $vals->min();
-            $diff = $cmax - $cmin;
-
             foreach ($alternatifs as $a) {
                 $val = $matriksNilai[$a->id][$k->id];
 
                 if ($val === null) {
                     $matriksUtility[$a->id][$k->id] = null;
-                } elseif ($diff == 0) {
-                    $matriksUtility[$a->id][$k->id] = 1;
-                } elseif ($k->tipe === 'Benefit') {
-                    $matriksUtility[$a->id][$k->id] = round(($val - $cmin) / $diff, 4);
                 } else {
-                    $matriksUtility[$a->id][$k->id] = round(($cmax - $val) / $diff, 4);
+                    $matriksUtility[$a->id][$k->id] = SmartUtility::calculate(
+                        $val,
+                        $k->tipe === 'Cost',
+                        $scoreMin,
+                        $scoreMax
+                    );
                 }
             }
         }
@@ -146,25 +142,21 @@ class PerhitunganController extends Controller
 
         // 3. Utility per kriteria
         $matriksUtility = [];
+        $scoreMin = (float) config('smart.score_min', 1);
+        $scoreMax = (float) config('smart.score_max', 5);
+
         foreach ($kriterias as $k) {
-            $vals = collect($alternatifs)
-                ->map(fn($a) => $matriksNilai[$a->id][$k->id])
-                ->filter(fn($v) => $v !== null);
-
-            $cmax = $vals->max();
-            $cmin = $vals->min();
-            $diff = $cmax - $cmin;
-
             foreach ($alternatifs as $a) {
                 $val = $matriksNilai[$a->id][$k->id];
                 if ($val === null) {
                     $matriksUtility[$a->id][$k->id] = null;
-                } elseif ($diff == 0) {
-                    $matriksUtility[$a->id][$k->id] = 1;
-                } elseif ($k->tipe === 'Benefit') {
-                    $matriksUtility[$a->id][$k->id] = round(($val - $cmin) / $diff, 4);
                 } else {
-                    $matriksUtility[$a->id][$k->id] = round(($cmax - $val) / $diff, 4);
+                    $matriksUtility[$a->id][$k->id] = SmartUtility::calculate(
+                        $val,
+                        $k->tipe === 'Cost',
+                        $scoreMin,
+                        $scoreMax
+                    );
                 }
             }
         }

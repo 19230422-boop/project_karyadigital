@@ -17,6 +17,9 @@ class Produk extends Model
         'stok',
         'gambar',
         'kategori_id',
+        'rasa_score',
+        'porsi_score',
+        'bahan_score',
     ];
 
     public function kategori()
@@ -34,4 +37,3 @@ class Produk extends Model
         return $this->hasMany(ProdukVarian::class, 'produk_id');
     }
 }
-

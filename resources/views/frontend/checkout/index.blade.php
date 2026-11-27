@@ -233,19 +233,19 @@
                         <div class="mb-3">
                             <label class="form-label">Metode Pengiriman <span style="color:#dc2626;">*</span></label>
 
-                            <label class="metode-option" id="opt-toko" onclick="pilihMetode('toko')">
-                                <input type="radio" name="metode" value="toko" id="radio-toko">
+                            <label class="metode-option" id="opt-toko">
+                                <input type="radio" name="metode" value="toko" id="radio-toko" onchange="pilihMetode(this.value)">
                                 <div>
                                     <div class="metode-label"><i class="fa fa-store me-2" style="color:#8B5E3C;"></i>Ambil di Tempat</div>
-                                    <div class="metode-desc">Ambil langsung di Jl. Musyawarah, Kebon Jeruk, Jakarta Barat</div>
+                                    <div class="metode-desc">Jl. Musyawarah, Kebon Jeruk, Jakarta Barat · Ongkir Rp 0</div>
                                 </div>
                             </label>
 
-                            <label class="metode-option" id="opt-kirim" onclick="pilihMetode('kirim')">
-                                <input type="radio" name="metode" value="kirim" id="radio-kirim">
+                            <label class="metode-option" id="opt-kirim">
+                                <input type="radio" name="metode" value="kirim" id="radio-kirim" onchange="pilihMetode(this.value)">
                                 <div>
                                     <div class="metode-label"><i class="fa fa-truck me-2" style="color:#8B5E3C;"></i>Kirim ke Rumah</div>
-                                    <div class="metode-desc">Pengiriman ke alamat Anda (ongkir dikonfirmasi admin)</div>
+                                    <div class="metode-desc">Pengiriman ke alamat Anda · Ongkir Rp {{ number_format($ongkirKirim, 0, ',', '.') }}</div>
                                 </div>
                             </label>
                             <div id="metode-error"></div>
@@ -350,9 +350,17 @@
 
                     <div style="border-top:1.5px solid #d6c9be;margin:16px 0;"></div>
 
+                    <div class="summary-row">
+                        <span>Subtotal Produk</span>
+                        <span id="summary-subtotal">Rp {{ number_format($total, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Ongkos Kirim</span>
+                        <span id="summary-ongkir">Pilih metode</span>
+                    </div>
                     <div class="summary-total">
-                        <span>Total</span>
-                        <span>Rp {{ number_format($total, 0, ',', '.') }}</span>
+                        <span>Total Pembayaran</span>
+                        <span id="summary-total">Rp {{ number_format($total, 0, ',', '.') }}</span>
                     </div>
 
                     {{-- Tombol WA --}}
@@ -379,6 +387,7 @@
     // Konversi keranjang (associative array) ke array biasa
     const keranjangData  = Object.values(@json($keranjang));
     const totalHarga     = @json($total);
+    const ongkirKirim    = @json($ongkirKirim);
     const hasBirthdayCake = @json($hasBirthdayCake);
 
     function pilihMetode(val) {
@@ -387,6 +396,9 @@
         document.getElementById('opt-toko').classList.toggle('selected',  val === 'toko');
         document.getElementById('opt-kirim').classList.toggle('selected', val === 'kirim');
         document.getElementById('metode-error').classList.remove('show-error');
+        const ongkir = val === 'kirim' ? ongkirKirim : 0;
+        document.getElementById('summary-ongkir').textContent = formatRupiah(ongkir);
+        document.getElementById('summary-total').textContent = formatRupiah(totalHarga + ongkir);
 
         const alamatWrap = document.getElementById('alamat-wrap');
         const alamatInput = document.getElementById('alamat');
@@ -449,8 +461,8 @@
         }
 
         // Validasi alamat — wajib hanya jika kirim ke rumah
-        const isKirim  = metode && metode.value === 'kirim';
-        const alamatOk = !isKirim || alamat.value.trim() !== '';
+        const alamatWajib = metode && metode.value === 'kirim';
+        const alamatOk = !alamatWajib || alamat.value.trim() !== '';
         setError(alamat, !alamatOk);
         if (!alamatOk) valid = false;
 
@@ -483,19 +495,27 @@
             daftarProduk += '\n• ' + namaProduk + ' x' + item.qty + ' = ' + formatRupiah(item.harga * item.qty);
         });
 
-        const metodeLabel = metode.value === 'toko' ? 'Ambil di Toko' : 'Kirim ke Rumah';
+        const isKirim     = metode.value === 'kirim';
+        const metodeLabel = isKirim ? 'Kirim ke Rumah' : 'Ambil di Tempat';
         const catatan     = document.getElementById('catatan').value.trim();
         const alamatVal   = alamat.value.trim();
-        const alamatInfo  = metode.value === 'toko' ? alamatVal + ' (ambil di toko)' : alamatVal;
+        const ongkir      = isKirim ? ongkirKirim : 0;
+        const totalBayar  = totalHarga + ongkir;
 
         let pesan  = 'Halo Admin Ayasha Cake & Cookies, saya ingin memesan kue:\n';
-        pesan += '\n*Nama:* '   + nama.value.trim();
-        pesan += '\n*No Telepon:* +62' + noteleponVal;
-        pesan += '\n*Metode:* ' + metodeLabel;
-        pesan += '\n*Alamat:* ' + alamatInfo;
-        if (catatan) pesan += '\n*Catatan:* ' + catatan;
-        pesan += '\n\n*Pesanan:*' + daftarProduk;
-        pesan += '\n\n*Total: ' + formatRupiah(totalHarga) + '*';
+        pesan += '\n*Nama Lengkap:* ' + nama.value.trim();
+        pesan += '\n*Nomor Telepon:* +62' + noteleponVal;
+        pesan += '\n*Metode Pengiriman:* ' + metodeLabel;
+        if (isKirim) {
+            pesan += '\n*Alamat Lengkap:* ' + alamatVal;
+            if (catatan) pesan += '\n*Catatan Alamat:* ' + catatan;
+        } else {
+            pesan += '\n*Lokasi Pengambilan:* Jl. Musyawarah, Kebon Jeruk, Jakarta Barat';
+        }
+        pesan += '\n\n*Daftar Pesanan:*' + daftarProduk;
+        pesan += '\n\n*Subtotal Produk:* ' + formatRupiah(totalHarga);
+        pesan += '\n*Biaya Ongkir:* ' + formatRupiah(ongkir);
+        pesan += '\n*Total Pembayaran:* ' + formatRupiah(totalBayar);
         if (hasBirthdayCake) {
             pesan += '\n\n🎂 *Detail Custom Cake:*';
             pesan += '\n*Tulisan/Ucapan:* ' + tulisanVal;

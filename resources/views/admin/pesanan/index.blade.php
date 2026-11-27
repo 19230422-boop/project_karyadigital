@@ -32,7 +32,12 @@
                             <span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:20px;font-size:.78rem;font-weight:600;">Ambil di Toko</span>
                         @endif
                     </td>
-                    <td>Rp {{ number_format($pesanan->total_harga, 0, ',', '.') }}</td>
+                    <td>
+                        Rp {{ number_format($pesanan->total_harga, 0, ',', '.') }}
+                        @if($pesanan->metode_pengiriman === 'kirim')
+                            <div style="font-size:.72rem;color:#6b7280;">Termasuk ongkir Rp {{ number_format($pesanan->ongkir, 0, ',', '.') }}</div>
+                        @endif
+                    </td>
                     <td>
                         @php
                             $pembayaranColor = match($pesanan->status_pembayaran) {

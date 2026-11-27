@@ -31,6 +31,7 @@
                     <div class="navbar-nav ms-auto">
                         <a href="{{ route('home') }}" class="nav-item nav-link {{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
                         <a href="{{ route('produk.index') }}" class="nav-item nav-link {{ request()->routeIs('produk.*') ? 'active' : '' }}">Produk</a>
+                        <a href="{{ route('rekomendasi.index') }}" class="nav-item nav-link {{ request()->routeIs('rekomendasi.*') ? 'active' : '' }}">Rekomendasi Kue</a>
                         <a href="{{ route('kontak.index') }}" class="nav-item nav-link {{ request()->routeIs('kontak.*') ? 'active' : '' }}">Kontak</a>
                     </div>
                     <div class="border-start ps-4 d-none d-lg-flex align-items-center gap-3">

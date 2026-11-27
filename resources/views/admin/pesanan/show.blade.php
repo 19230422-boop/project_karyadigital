@@ -94,8 +94,20 @@
                         @endforeach
                     </tbody>
                     <tfoot>
+                            <tr>
+                                <td colspan="3" style="text-align:right; padding: 8px 15px; color: #6b7280;">Subtotal Produk</td>
+                                <td style="text-align:right; padding: 8px 15px; font-weight: 700; color: #374151;">
+                                    Rp {{ number_format($pesanan->detailPesanans->sum(fn ($detail) => $detail->jumlah * $detail->harga), 0, ',', '.') }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="3" style="text-align:right; padding: 8px 15px; color: #6b7280;">Ongkos Kirim (flat rate)</td>
+                                <td style="text-align:right; padding: 8px 15px; font-weight: 700; color: #374151;">
+                                    Rp {{ number_format($pesanan->ongkir, 0, ',', '.') }}
+                                </td>
+                            </tr>
                         <tr>
-                            <td colspan="3" style="text-align:right; padding: 15px; font-weight: 700; font-size: 1rem; color: #6b7280;">TOTAL AKHIR</td>
+                                <td colspan="3" style="text-align:right; padding: 15px; font-weight: 700; font-size: 1rem; color: #6b7280;">TOTAL PEMBAYARAN</td>
                             <td style="text-align:right; padding: 15px; font-weight: 800; font-size: 1.2rem; color: #8B5E3C;">
                                 Rp {{ number_format($pesanan->total_harga, 0, ',', '.') }}
                             </td>

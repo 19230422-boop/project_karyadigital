@@ -48,8 +48,9 @@ class CheckoutController extends Controller
 
         $total           = collect($keranjang)->sum(fn($i) => $i['harga'] * $i['qty']);
         $hasBirthdayCake = collect($keranjang)->contains(fn($i) => ($i['kategori_id'] ?? null) == 3);
+        $ongkirKirim     = Pesanan::ONGKIR_KIRIM;
 
-        return view('frontend.checkout.index', compact('keranjang', 'total', 'hasBirthdayCake'));
+        return view('frontend.checkout.index', compact('keranjang', 'total', 'hasBirthdayCake', 'ongkirKirim'));
     }
 
     public function sukses()
@@ -85,7 +86,9 @@ class CheckoutController extends Controller
         }
 
         $validated = $request->validate($rules);
-        $total     = collect($keranjang)->sum(fn($i) => $i['harga'] * $i['qty']);
+        $subtotal  = collect($keranjang)->sum(fn($i) => $i['harga'] * $i['qty']);
+        $ongkir    = $validated['metode_pengiriman'] === 'kirim' ? Pesanan::ONGKIR_KIRIM : 0;
+        $total     = $subtotal + $ongkir;
         $userId    = $this->userId();
 
         DB::transaction(function () use ($validated, $keranjang, $total, $hasBirthdayCake, $userId) {

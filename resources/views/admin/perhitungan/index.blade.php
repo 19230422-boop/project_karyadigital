@@ -97,7 +97,7 @@
                     @foreach($kriterias as $k)
                         <td>
                             @if($matriksNilai[$a->id][$k->id] !== null)
-                                {{ number_format($matriksNilai[$a->id][$k->id], 0) }}
+                                {{ number_format($matriksNilai[$a->id][$k->id], 2) }}
                             @else
                                 <span style="color:#f97316;">-</span>
                             @endif

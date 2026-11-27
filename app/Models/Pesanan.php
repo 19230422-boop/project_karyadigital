@@ -9,6 +9,8 @@ class Pesanan extends Model
 {
     use HasFactory;
 
+    public const ONGKIR_KIRIM = 5000;
+
     protected $fillable = [
         'user_id',
         'nama',
@@ -31,6 +33,11 @@ class Pesanan extends Model
     public function detailPesanans()
     {
         return $this->hasMany(DetailPesanan::class);
+    }
+
+    public function getOngkirAttribute(): int
+    {
+        return $this->metode_pengiriman === 'kirim' ? self::ONGKIR_KIRIM : 0;
     }
 }
 

@@ -123,4 +123,3 @@ class ProdukController extends Controller
             ->with('success', 'Produk berhasil dihapus.');
     }
 }
-

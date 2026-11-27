@@ -77,7 +77,7 @@ class AlternatifController extends Controller
 
         $rules = [];
         foreach ($kriterias as $k) {
-            $rules["nilai.{$k->id}"] = ['required', 'numeric', 'min:0'];
+            $rules["nilai.{$k->id}"] = ['required', 'numeric', 'between:1,5'];
         }
         $request->validate($rules);
 

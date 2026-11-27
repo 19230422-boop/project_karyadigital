@@ -22,6 +22,7 @@ use App\Http\Controllers\Frontend\ProdukController as FrontendProdukController;
 use App\Http\Controllers\Frontend\KeranjangController;
 use App\Http\Controllers\Frontend\CheckoutController;
 use App\Http\Controllers\Frontend\AkunController;
+use App\Http\Controllers\Frontend\SmartRecommendationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -35,6 +36,7 @@ Route::get('/home', [HomeController::class, 'index'])->name('home');
 
 Route::get('/produk',      [FrontendProdukController::class, 'index'])->name('produk.index');
 Route::get('/produk/{id}', [FrontendProdukController::class, 'show'])->name('produk.show');
+Route::get('/rekomendasi-kue', [SmartRecommendationController::class, 'index'])->name('rekomendasi.index');
 
 Route::get('/kontak',  [\App\Http\Controllers\Frontend\KontakController::class, 'index'])->name('kontak.index');
 Route::post('/kontak', [\App\Http\Controllers\Frontend\KontakController::class, 'kirim'])->name('kontak.kirim');
@@ -118,6 +120,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/laporan',            [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf'])->name('laporan.export-pdf');
+        Route::get('/laporan/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan.export-excel');
 
         Route::get('/pesan-kontak',                  [\App\Http\Controllers\Admin\PesanKontakController::class, 'index'])->name('pesan-kontak.index');
         Route::get('/pesan-kontak/{pesanKontak}',    [\App\Http\Controllers\Admin\PesanKontakController::class, 'show'])->name('pesan-kontak.show');

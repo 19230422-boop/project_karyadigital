@@ -7,7 +7,7 @@
 <div class="card" style="max-width:560px;">
     <h2 style="margin:0 0 4px;font-size:1.1rem;">Input Nilai</h2>
     <p style="margin:0 0 18px;font-size:.85rem;color:#6b7280;">
-        Alternatif: <strong>{{ $alternatif->kode }} - {{ $alternatif->nama_alternatif }}</strong>
+        Alternatif: <strong>{{ $alternatif->kode }} - {{ $alternatif->nama_alternatif }}</strong>.
     </p>
 
     @if($kriterias->isEmpty())
@@ -20,7 +20,7 @@
                     <label>{{ $k->kode }} - {{ $k->nama_kriteria }} ({{ $k->tipe }}, bobot {{ number_format($k->bobot, 0) }}%)</label>
                     <input type="number" name="nilai[{{ $k->id }}]"
                            value="{{ old("nilai.{$k->id}", $penilaians[$k->id] ?? '') }}"
-                           placeholder="Masukkan nilai" min="0" step="0.01" required>
+                           placeholder="Masukkan nilai" min="1" max="5" step="0.01" required>
                     @error("nilai.{$k->id}")<div class="error">{{ $message }}</div>@enderror
                 </div>
             @endforeach

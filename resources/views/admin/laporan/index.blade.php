@@ -8,6 +8,14 @@
     <div style="font-size: 1.1rem; font-weight: 800; margin-bottom: 20px; color: #5a3825; display: flex; align-items: center; gap: 10px;">
         <i class="fa-solid fa-magnifying-glass"></i> Filter Laporan
     </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+        <a class="btn btn-secondary" href="{{ route('admin.laporan.index', ['start_date' => now()->toDateString(), 'end_date' => now()->toDateString()]) }}">Hari Ini</a>
+        <a class="btn btn-secondary" href="{{ route('admin.laporan.index', ['start_date' => now()->subDays(6)->toDateString(), 'end_date' => now()->toDateString()]) }}">7 Hari Terakhir</a>
+        <a class="btn btn-secondary" href="{{ route('admin.laporan.index', ['start_date' => now()->startOfMonth()->toDateString(), 'end_date' => now()->toDateString()]) }}">Bulan Ini</a>
+    </div>
+    @if($errors->any())
+        <div style="color:#b91c1c;margin-bottom:12px;">{{ $errors->first() }}</div>
+    @endif
     <form action="{{ route('admin.laporan.index') }}" method="GET" style="display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 200px;">
             <label for="start_date" style="font-size: 0.75rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; margin-bottom: 5px; display: block;">Tanggal Awal</label>
@@ -36,12 +44,18 @@
         
         <div style="display: flex; align-items: center; gap: 15px;">
             @if(count($laporans) > 0)
-                <a href="{{ route('admin.laporan.export-pdf', ['start_date' => $startDate, 'end_date' => $endDate]) }}" target="_blank" class="btn btn-danger" style="padding: 10px 20px; border-radius: 10px; font-weight: 700; background: #dc2626; color: #fff;">
+                <a href="{{ route('admin.laporan.export-pdf', request()->query()) }}" class="btn btn-danger" style="padding: 10px 20px; border-radius: 10px; font-weight: 700; background: #dc2626; color: #fff;">
                     <i class="fa-solid fa-file-pdf"></i> Export PDF
+                </a>
+                <a href="{{ route('admin.laporan.export-excel', request()->query()) }}" class="btn btn-primary" style="padding: 10px 20px; border-radius: 10px; font-weight: 700;">
+                    <i class="fa-solid fa-file-excel"></i> Export Excel (CSV)
                 </a>
             @else
                 <button class="btn btn-secondary" disabled style="padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: not-allowed; opacity: 0.6;">
                     <i class="fa-solid fa-file-pdf"></i> Export PDF
+                </button>
+                <button class="btn btn-secondary" disabled style="padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: not-allowed; opacity: 0.6;">
+                    <i class="fa-solid fa-file-excel"></i> Export Excel (CSV)
                 </button>
             @endif
 
@@ -49,6 +63,17 @@
                 <span style="font-size: 0.7rem; color: #8B5E3C; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Total Pendapatan</span>
                 <span style="font-size: 1.3rem; font-weight: 900; color: #2C1A0E;">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</span>
             </div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin:16px 0 44px;">
+        <div style="min-width:0;height:340px;display:flex;flex-direction:column;">
+            <h3 style="font-size:1rem;font-weight:700;color:#5a3825;margin:0 0 12px;">Tren Pendapatan per Bulan</h3>
+            <div style="position:relative;flex:1;min-height:0;"><canvas id="reportRevenueChart"></canvas></div>
+        </div>
+        <div style="min-width:0;height:340px;display:flex;flex-direction:column;">
+            <h3 style="font-size:1rem;font-weight:700;color:#5a3825;margin:0 0 12px;">Produk Terlaris</h3>
+            <div style="position:relative;flex:1;min-height:0;"><canvas id="reportProductsChart"></canvas></div>
         </div>
     </div>
 
@@ -125,4 +150,20 @@
     .btn i { margin-right: 5px; }
     tr:hover td { background: #f9fafb; }
 </style>
+
+@section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    new Chart(document.getElementById('reportRevenueChart'), {
+        type: 'line',
+        data: { labels: @json($revenueLabels), datasets: [{ label: 'Pendapatan (Rp)', data: @json($revenueData), borderColor: '#8B5E3C', backgroundColor: 'rgba(139,94,60,.15)', fill: true, tension: .3 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: value => 'Rp ' + Number(value).toLocaleString('id-ID') } } } }
+    });
+    new Chart(document.getElementById('reportProductsChart'), {
+        type: 'bar',
+        data: { labels: @json($topProductLabels), datasets: [{ label: 'Jumlah Terjual', data: @json($topProductData), backgroundColor: '#c8a882', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+    });
+</script>
+@endsection
 @endsection
