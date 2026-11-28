@@ -20,7 +20,7 @@ class CheckoutController extends Controller
 
     private function getKeranjang(): array
     {
-        return Keranjang::where('user_id', $this->userId())->get()
+        return Keranjang::with('produk.kategori')->where('user_id', $this->userId())->get()
             ->mapWithKeys(function ($item) {
                 $key = $item->varian_id
                     ? "{$item->produk_id}_v{$item->varian_id}"
@@ -33,9 +33,19 @@ class CheckoutController extends Controller
                     'harga'       => $item->harga,
                     'gambar'      => $item->gambar,
                     'qty'         => $item->qty,
-                    'kategori_id' => $item->produk?->kategori_id,
+                    'kategori_nama'  => $item->produk?->kategori?->nama_kategori,
                 ]];
             })->toArray();
+    }
+
+    private function hasBirthdayCake(array $keranjang): bool
+    {
+        return collect($keranjang)->contains(function ($item) {
+            $kategori = trim($item['kategori_nama'] ?? '');
+
+            return strcasecmp($kategori, 'Birthday Cake') === 0
+                || strcasecmp($kategori, 'Birthday Cakes') === 0;
+        });
     }
 
     public function index()
@@ -47,7 +57,7 @@ class CheckoutController extends Controller
         }
 
         $total           = collect($keranjang)->sum(fn($i) => $i['harga'] * $i['qty']);
-        $hasBirthdayCake = collect($keranjang)->contains(fn($i) => ($i['kategori_id'] ?? null) == 3);
+        $hasBirthdayCake = $this->hasBirthdayCake($keranjang);
         $ongkirKirim     = Pesanan::ONGKIR_KIRIM;
 
         return view('frontend.checkout.index', compact('keranjang', 'total', 'hasBirthdayCake', 'ongkirKirim'));
@@ -66,7 +76,7 @@ class CheckoutController extends Controller
             return response()->json(['error' => 'Keranjang kosong.'], 422);
         }
 
-        $hasBirthdayCake = collect($keranjang)->contains(fn($i) => ($i['kategori_id'] ?? null) == 3);
+        $hasBirthdayCake = $this->hasBirthdayCake($keranjang);
 
         $rules = [
             'nama'              => ['required', 'string', 'max:255'],

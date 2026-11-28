@@ -15,6 +15,7 @@
                 <h5 class="text-primary mb-4">Tentang Kami</h5>
                 <a class="btn btn-link text-start ps-0" href="{{ route('home') }}">Beranda</a>
                 <a class="btn btn-link text-start ps-0" href="{{ route('produk.index') }}">Produk</a>
+                <a class="btn btn-link text-start ps-0" href="{{ route('rekomendasi.index') }}">Rekomendasi Kue</a>
                 <a class="btn btn-link text-start ps-0" href="{{ route('kontak.index') }}">Kontak</a>
             </div>
 

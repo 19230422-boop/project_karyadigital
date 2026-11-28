@@ -24,7 +24,9 @@
                 <a href="{{ route('home') }}" class="navbar-brand py-0">
                     <img src="{{ asset('frontend/assets/img/nama_brand.png') }}" alt="logo" style="height: 100px; display: block;">
                 </a>
-                <button type="button" class="navbar-toggler ms-auto me-0" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
+                <button type="button" class="navbar-toggler ms-auto me-0" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+                        aria-controls="navbarCollapse" aria-expanded="false" aria-label="Buka menu navigasi"
+                        style="position:relative;z-index:2;pointer-events:auto;">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -118,6 +120,17 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        (function() {
+            const navbarToggler = document.querySelector('.navbar-toggler[data-bs-target="#navbarCollapse"]');
+            const navbarCollapse = document.getElementById('navbarCollapse');
+            if (navbarToggler && navbarCollapse && !(window.bootstrap && window.bootstrap.Collapse)) {
+                navbarToggler.addEventListener('click', function() {
+                    const isExpanded = navbarCollapse.classList.toggle('show');
+                    navbarToggler.setAttribute('aria-expanded', String(isExpanded));
+                });
+            }
+        })();
+
         function toggleSearch(e) {
             e.preventDefault();
             const box = document.getElementById('searchBox');
