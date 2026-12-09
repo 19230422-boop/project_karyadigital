@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d363df285a8916b323225ed3218ca1ad",
+    "content-hash": "21b88dad5d08608c2283c6cb7e67aa72",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -8865,7 +8865,8 @@
     "prefer-lowest": false,
     "platform": {
         "php": "^8.2",
-        "ext-gd": "*"
+        "ext-gd": "*",
+        "ext-zip": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.6.0"
