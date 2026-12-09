@@ -4,9 +4,9 @@ return [
     'score_min' => 1,
     'score_max' => 5,
     'criteria' => [
-        'rasa' => ['label' => 'Rasa', 'weight' => 30, 'type' => 'benefit'],
-        'porsi' => ['label' => 'Porsi', 'weight' => 25, 'type' => 'benefit'],
-        'bahan' => ['label' => 'Bahan', 'weight' => 25, 'type' => 'benefit'],
-        'harga' => ['label' => 'Harga', 'weight' => 20, 'type' => 'cost'],
+        'C1' => ['label' => 'Kualitas Rasa', 'weight' => 40, 'type' => 'benefit'],
+        'C2' => ['label' => 'Porsi', 'weight' => 15, 'type' => 'benefit'],
+        'C3' => ['label' => 'Kualitas Bahan', 'weight' => 20, 'type' => 'benefit'],
+        'C4' => ['label' => 'Keterjangkauan Harga', 'weight' => 25, 'type' => 'cost'],
     ],
 ];

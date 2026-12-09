@@ -3,181 +3,166 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Kriteria;
-use App\Models\Alternatif;
-use App\Models\PenilaianAlternatif;
-use App\Services\SmartUtility;
+use App\Models\SmartImport;
+use App\Services\SmartImportCalculator;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class PerhitunganController extends Controller
 {
     public function index()
     {
-        $kriterias   = Kriteria::orderBy('kode')->get();
-        $alternatifs = Alternatif::orderBy('kode')->get();
+        $import = SmartImport::with('responses')->latest('id')->first();
 
-        if ($kriterias->isEmpty() || $alternatifs->isEmpty()) {
-            return view('admin.perhitungan.index', [
-                'kriterias'      => $kriterias,
-                'alternatifs'    => $alternatifs,
-                'normalisasi'    => collect(),
-                'matriksNilai'   => [],
-                'matriksUtility' => [],
-                'nilaiAkhir'     => [],
-                'tidakLengkap'   => false,
+        return view('admin.perhitungan.index', [
+            'criteria' => SmartImportCalculator::criteria(),
+            'alternatives' => SmartImportCalculator::alternatives(),
+            'import' => $import,
+        ]);
+    }
+
+    public function upload(Request $request, SmartImportCalculator $calculator)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:10240'],
+        ]);
+
+        try {
+            $reader = IOFactory::createReaderForFile($request->file('file')->getRealPath());
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($request->file('file')->getRealPath());
+            $sheet = $spreadsheet->getSheet(0);
+        } catch (SpreadsheetException $exception) {
+            throw ValidationException::withMessages([
+                'file' => 'File Excel tidak dapat dibaca. Pastikan file .xlsx atau .xls valid.',
             ]);
         }
 
-        // 1. Normalisasi bobot
-        $totalBobot  = $kriterias->sum('bobot');
-        $normalisasi = $kriterias->map(fn($k) => [
-            'id'           => $k->id,
-            'kode'         => $k->kode,
-            'nama'         => $k->nama_kriteria,
-            'tipe'         => $k->tipe,
-            'bobot_awal'   => (float) $k->bobot,
-            'normalisasi'  => $totalBobot > 0 ? round($k->bobot / $totalBobot, 4) : 0,
-        ]);
+        $usedManualDetails = false;
 
-        // 2. Matriks nilai mentah [alternatif_id][kriteria_id]
-        $semuaNilai  = PenilaianAlternatif::whereIn('alternatif_id', $alternatifs->pluck('id'))
-                        ->whereIn('kriteria_id', $kriterias->pluck('id'))
-                        ->get();
-
-        $matriksNilai  = [];
-        $tidakLengkap  = false;
-
-        foreach ($alternatifs as $a) {
-            foreach ($kriterias as $k) {
-                $row = $semuaNilai->first(fn($p) => $p->alternatif_id == $a->id && $p->kriteria_id == $k->id);
-                $matriksNilai[$a->id][$k->id] = $row ? (float) $row->nilai : null;
-                if ($row === null) $tidakLengkap = true;
+        try {
+            $respondents = $calculator->readRespondents($sheet);
+            $detailedSheet = $spreadsheet->getSheetByName('Perhitungan nilai akhir');
+            if ($detailedSheet !== null) {
+                $respondents = $calculator->applyDetailedScores($respondents, $detailedSheet);
+                $usedManualDetails = true;
             }
+        } catch (\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages([
+                'file' => $exception->getMessage(),
+            ]);
         }
 
-        // 3. Utility per kriteria
-        $matriksUtility = [];
-        $scoreMin = (float) config('smart.score_min', 1);
-        $scoreMax = (float) config('smart.score_max', 5);
+        DB::transaction(function () use ($request, $respondents) {
+            SmartImport::query()->delete();
 
-        foreach ($kriterias as $k) {
-            foreach ($alternatifs as $a) {
-                $val = $matriksNilai[$a->id][$k->id];
+            $import = SmartImport::create([
+                'filename' => $request->file('file')->getClientOriginalName(),
+                'respondent_count' => count($respondents),
+            ]);
 
-                if ($val === null) {
-                    $matriksUtility[$a->id][$k->id] = null;
-                } else {
-                    $matriksUtility[$a->id][$k->id] = SmartUtility::calculate(
-                        $val,
-                        $k->tipe === 'Cost',
-                        $scoreMin,
-                        $scoreMax
-                    );
-                }
+            foreach ($respondents as $respondent) {
+                $import->responses()->create($respondent);
             }
+        });
+
+        $message = count($respondents).' responden berhasil diimpor dan dihitung.';
+        if ($usedManualDetails) {
+            $message .= ' Nilai utilitas dan akhir diambil dari sheet Perhitungan nilai akhir.';
         }
 
-        // 4. Nilai akhir SMART
-        $nilaiAkhir = [];
-        foreach ($alternatifs as $a) {
-            $total = 0;
-            foreach ($kriterias as $k) {
-                $w      = $totalBobot > 0 ? $k->bobot / $totalBobot : 0;
-                $u      = $matriksUtility[$a->id][$k->id] ?? 0;
-                $total += $w * $u;
-            }
-            $nilaiAkhir[$a->id] = round($total, 4);
-        }
+        return redirect()->route('admin.perhitungan.index')->with('success', $message);
+    }
 
-        arsort($nilaiAkhir);
+    public function reset()
+    {
+        SmartImport::query()->delete();
 
-        return view('admin.perhitungan.index', compact(
-            'kriterias', 'alternatifs', 'normalisasi',
-            'matriksNilai', 'matriksUtility', 'nilaiAkhir', 'tidakLengkap'
-        ));
+        return redirect()->route('admin.perhitungan.index')
+            ->with('success', 'Data perhitungan SMART berhasil direset.');
     }
 
     public function hasil()
     {
-        $kriterias   = Kriteria::orderBy('kode')->get();
-        $alternatifs = Alternatif::orderBy('kode')->get();
+        $data = $this->resultData();
 
-        if ($kriterias->isEmpty() || $alternatifs->isEmpty()) {
-            return view('admin.perhitungan.hasil', [
-                'kriterias'      => $kriterias,
-                'alternatifs'    => $alternatifs,
-                'normalisasi'    => collect(),
-                'matriksNilai'   => [],
-                'matriksUtility' => [],
-                'nilaiAkhir'     => [],
-                'tidakLengkap'   => false,
-            ]);
+        return view('admin.perhitungan.hasil', $data);
+    }
+
+    public function pdf()
+    {
+        $data = $this->resultData();
+
+        if ($data['rankings']->isEmpty()) {
+            return redirect()->route('admin.perhitungan.hasil')
+                ->with('error', 'Belum ada hasil perhitungan untuk dicetak.');
         }
 
-        // 1. Normalisasi bobot
-        $totalBobot  = $kriterias->sum('bobot');
-        $normalisasi = $kriterias->map(fn($k) => [
-            'id'           => $k->id,
-            'kode'         => $k->kode,
-            'nama'         => $k->nama_kriteria,
-            'tipe'         => $k->tipe,
-            'bobot_awal'   => (float) $k->bobot,
-            'normalisasi'  => $totalBobot > 0 ? round($k->bobot / $totalBobot, 4) : 0,
+        return Pdf::loadView('admin.perhitungan.pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->download('hasil-perhitungan-smart.pdf');
+    }
+
+    public function template()
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Form Responses 1');
+        $sheet->fromArray([[
+            'Nama Lengkap Responden',
+            'Nastar - C1 Rasa',
+            'Nastar - C2 Porsi',
+            'Nastar - C3 Bahan',
+            'Nastar - C4 Harga',
+            'Putri Salju - C1 Rasa',
+            'Putri Salju - C2 Porsi',
+            'Putri Salju - C3 Bahan',
+            'Putri Salju - C4 Harga',
+            'Sagu Keju - C1 Rasa',
+            'Sagu Keju - C2 Porsi',
+            'Sagu Keju - C3 Bahan',
+            'Sagu Keju - C4 Harga',
+        ]], null, 'A1');
+        $sheet->getStyle('A1:M1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:M1')->getAlignment()->setWrapText(true);
+        $sheet->freezePane('A2');
+        $sheet->setAutoFilter('A1:M1');
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+        }, 'template-data-smart.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
 
-        // 2. Matriks nilai mentah
-        $semuaNilai  = PenilaianAlternatif::whereIn('alternatif_id', $alternatifs->pluck('id'))
-                        ->whereIn('kriteria_id', $kriterias->pluck('id'))
-                        ->get();
+    private function resultData(): array
+    {
+        $import = SmartImport::with('responses')->latest('id')->first();
+        $alternatives = SmartImportCalculator::alternatives();
+        $rankings = collect();
 
-        $matriksNilai  = [];
-        $tidakLengkap  = false;
+        if ($import && $import->responses->isNotEmpty()) {
+            $averageScores = SmartImportCalculator::averageScores(
+                $import->responses->pluck('scores')->all()
+            );
 
-        foreach ($alternatifs as $a) {
-            foreach ($kriterias as $k) {
-                $row = $semuaNilai->first(fn($p) => $p->alternatif_id == $a->id && $p->kriteria_id == $k->id);
-                $matriksNilai[$a->id][$k->id] = $row ? (float) $row->nilai : null;
-                if ($row === null) $tidakLengkap = true;
+            foreach ($alternatives as $code => $name) {
+                $rankings->push([
+                    'code' => $code,
+                    'name' => $name,
+                    'score' => $averageScores[$code],
+                ]);
             }
+
+            $rankings = $rankings->sortByDesc('score')->values();
         }
 
-        // 3. Utility per kriteria
-        $matriksUtility = [];
-        $scoreMin = (float) config('smart.score_min', 1);
-        $scoreMax = (float) config('smart.score_max', 5);
-
-        foreach ($kriterias as $k) {
-            foreach ($alternatifs as $a) {
-                $val = $matriksNilai[$a->id][$k->id];
-                if ($val === null) {
-                    $matriksUtility[$a->id][$k->id] = null;
-                } else {
-                    $matriksUtility[$a->id][$k->id] = SmartUtility::calculate(
-                        $val,
-                        $k->tipe === 'Cost',
-                        $scoreMin,
-                        $scoreMax
-                    );
-                }
-            }
-        }
-
-        // 4. Nilai akhir SMART
-        $nilaiAkhir = [];
-        foreach ($alternatifs as $a) {
-            $total = 0;
-            foreach ($kriterias as $k) {
-                $w      = $totalBobot > 0 ? $k->bobot / $totalBobot : 0;
-                $u      = $matriksUtility[$a->id][$k->id] ?? 0;
-                $total += $w * $u;
-            }
-            $nilaiAkhir[$a->id] = round($total, 4);
-        }
-
-        arsort($nilaiAkhir);
-
-        return view('admin.perhitungan.hasil', compact(
-            'kriterias', 'alternatifs', 'normalisasi',
-            'matriksNilai', 'matriksUtility', 'nilaiAkhir', 'tidakLengkap'
-        ));
+        return compact('import', 'alternatives', 'rankings');
     }
 }

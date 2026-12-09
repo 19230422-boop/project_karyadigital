@@ -111,8 +111,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/alternatif/{alternatif}/simpan-nilai', [AlternatifController::class, 'simpanNilai'])->name('alternatif.simpan-nilai');
         Route::get('/alternatif/{alternatif}/lihat-nilai',   [AlternatifController::class, 'lihatNilai'])->name('alternatif.lihat-nilai');
 
-        Route::get('/perhitungan',        [PerhitunganController::class, 'index'])->name('perhitungan.index');
-        Route::get('/perhitungan/hasil',  [PerhitunganController::class, 'hasil'])->name('perhitungan.hasil');
+        Route::get('/perhitungan', [PerhitunganController::class, 'index'])->name('perhitungan.index');
+        Route::post('/perhitungan/import', [PerhitunganController::class, 'upload'])->name('perhitungan.upload');
+        Route::delete('/perhitungan/reset', [PerhitunganController::class, 'reset'])->name('perhitungan.reset');
+        Route::get('/perhitungan/template', [PerhitunganController::class, 'template'])->name('perhitungan.template');
+        Route::get('/perhitungan/hasil', [PerhitunganController::class, 'hasil'])->name('perhitungan.hasil');
+        Route::get('/perhitungan/hasil/pdf', [PerhitunganController::class, 'pdf'])->name('perhitungan.pdf');
 
         Route::get('/pesanan',                  [PesananController::class, 'index'])->name('pesanan.index');
         Route::get('/pesanan/{pesanan}',         [PesananController::class, 'show'])->name('pesanan.show');
