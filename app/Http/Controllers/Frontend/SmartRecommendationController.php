@@ -36,10 +36,8 @@ class SmartRecommendationController extends Controller
 
         $rankings = $rankings->sortByDesc('smart_score')->values();
         $spkRankings = $rankings->take(3)->values();
-        $spkProductIds = $spkRankings->pluck('id');
         $bestSellerProducts = Produk::with(['kategori'])
             ->withSum('detailPesanans', 'jumlah')
-            ->whereNotIn('id', $spkProductIds)
             ->orderByDesc('detail_pesanans_sum_jumlah')
             ->take(3)
             ->get();

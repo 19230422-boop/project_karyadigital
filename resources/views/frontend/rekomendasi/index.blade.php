@@ -56,7 +56,7 @@
             @if($bestSellerProducts->isNotEmpty())
                 <h2 class="mt-5 mb-4" style="font-family:'Playfair Display',serif;">Kue Terlaris</h2>
                 <div class="row g-4">
-                    @foreach($bestSellerProducts as $index => $produk)
+                    @foreach($bestSellerProducts as $produk)
                         <div class="col-lg-4 col-md-6">
                             <article class="card h-100 border-0 shadow-sm overflow-hidden">
                                 @if($produk->gambar)
@@ -69,7 +69,7 @@
                                 @endif
                                 <div class="card-body p-4">
                                     <span class="badge mb-2" style="background:#8B5E3C;color:#fff;">
-                                        Terlaris #{{ $index + 4 }}
+                                        Terlaris #{{ $loop->iteration }}
                                     </span>
                                     <h4 style="font-family:'Playfair Display',serif;">{{ $produk->nama_produk }}</h4>
                                     @if($produk->kategori)
